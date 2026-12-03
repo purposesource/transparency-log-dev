@@ -299,6 +299,22 @@
       "kind": "status",
       "ref": "2bd7509059d9d9de402f1795f07e61164c5c600e64872e690a08a5ae9471e3e3",
       "ts": "2026-11-06T23:26:17Z"
+    },
+    {
+      "seq": 37,
+      "h": "b370c0d6621d190e45b659cdc1e64699c8a2b4db4dcd066aafbd64998d72fb04",
+      "typ": "entitlement-record",
+      "kind": "issue",
+      "ref": null,
+      "ts": "2026-12-03T21:00:25Z"
+    },
+    {
+      "seq": 38,
+      "h": "f4c09fddad172ddc3699267288a68f4ed6fbec9ed33fe45c8b8ca309163fd28f",
+      "typ": "supporter",
+      "kind": "issue",
+      "ref": null,
+      "ts": "2026-12-03T21:00:25Z"
     }
   ]
 }

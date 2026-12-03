@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T00:20:26Z",
-  "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBzbi1kZXYtMjAyNi0zIiwidHlwIjoiYXBwbGljYXRpb24vcHNuLWN0LWNoZWNrcG9pbnQrandzIn0.eyJhc09mIjoiMjAyNi0xMi0wMVQwMDoyMDoxOVoiLCJoZWFkU2VnbWVudCI6MCwiaGVhZFNlZ21lbnRTaGEyNTYiOiIyODJmYjJiMzllNjhiN2E1MDgzMDAwOGNiN2I3ZDg5ZWViYzBhZGU1NTJhZjg3ODM3NThkOTBhOTE1Mzc5YmJlIiwiaGVhZFNlcSI6MzYsImlzcyI6Imh0dHBzOi8vZGV2LWFwaS5wdXJwb3Nlc291cmNlLm9yZyIsImtpZCI6InBzbi1kZXYtMjAyNi0zIn0.qvulLjuiru6SgVIcRw8veoXVPnMR0ZvFNFZIhWcg9hm2DVbrOn8-3cVT38F5A9SDrynUcqUKefoc-uDRuSigrg",
+  "generatedAt": "2026-12-03T21:20:26Z",
+  "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBzbi1kZXYtMjAyNi0zIiwidHlwIjoiYXBwbGljYXRpb24vcHNuLWN0LWNoZWNrcG9pbnQrandzIn0.eyJhc09mIjoiMjAyNi0xMi0wM1QyMToyMDoxOVoiLCJoZWFkU2VnbWVudCI6MCwiaGVhZFNlZ21lbnRTaGEyNTYiOiIxOTcyMTkyOWE1YjQyNjliMjExMGM4ZDY4YWI4ZmJlMDY3M2RhN2I0ZDU2OGRmNjQwOWIyODgxZWUzNzk0ZTYzIiwiaGVhZFNlcSI6MzgsImlzcyI6Imh0dHBzOi8vZGV2LWFwaS5wdXJwb3Nlc291cmNlLm9yZyIsImtpZCI6InBzbi1kZXYtMjAyNi0zIn0.e8M9O13P1RhK0knUUKmc5p3Mq3-haVZxri2KvsC3Q3917YZcPumpP-dllbNK-YWm79Ysusz7hGc71ZR-aQ3yRw",
   "payload": {
-    "asOf": "2026-12-01T00:20:19Z",
-    "headSeq": 36,
+    "asOf": "2026-12-03T21:20:19Z",
+    "headSeq": 38,
     "headSegment": 0,
-    "headSegmentSha256": "282fb2b39e68b7a50830008cb7b7d89eebc0ade552af8783758d90a915379bbe",
+    "headSegmentSha256": "19721929a5b4269b2110c8d68ab8fbe0673da7b4d568df6409b2881ee3794e63",
     "kid": "psn-dev-2026-3",
     "iss": "https://dev-api.purposesource.org"
   }
