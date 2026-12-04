@@ -1,0 +1,39 @@
+{
+  "detectedAt": "2026-12-04T19:39:25Z",
+  "origin": "https://dev-api.purposesource.org",
+  "env": "dev",
+  "fingerprint": "6df1e3e4e25b7c0fae5f6632b00fbda76a6d8d506ca962a79796101dde7f2470",
+  "reasons": [
+    "jwks.json keys[2]: `psn:status` is not active, retired or compromised"
+  ],
+  "files": [
+    {
+      "path": "ct/latest.json",
+      "url": "https://dev-api.purposesource.org/ct/latest.json",
+      "sha256": "0acfdf08fc6b41987a67b22cf379d2c7b48b6a753e8c83662f738c3aa3fe2abb",
+      "kept": true,
+      "withheldBecause": null
+    },
+    {
+      "path": "ct/0.json",
+      "url": "https://dev-api.purposesource.org/ct/0.json",
+      "sha256": "19721929a5b4269b2110c8d68ab8fbe0673da7b4d568df6409b2881ee3794e63",
+      "kept": true,
+      "withheldBecause": null
+    },
+    {
+      "path": "jwks.json",
+      "url": "https://dev-api.purposesource.org/jwks.json",
+      "sha256": "a872cc5d7a5b796de5f7de7981ed6a9775ac3e00547690d573e96fd43a1bc631",
+      "kept": false,
+      "withheldBecause": "jwks.json keys[2]: `psn:status` is not active, retired or compromised"
+    },
+    {
+      "path": "ct/checkpoint-latest.json",
+      "url": "https://dev-api.purposesource.org/ct/checkpoint-latest.json",
+      "sha256": "ce5a6d5db2cb30f0f375636ef977fe1eb9fde908b87a45a44a20f7d844f4a3f2",
+      "kept": true,
+      "withheldBecause": null
+    }
+  ]
+}
