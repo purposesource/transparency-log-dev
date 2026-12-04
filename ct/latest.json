@@ -315,8 +315,24 @@
       "kind": "issue",
       "ref": null,
       "ts": "2026-12-03T21:00:25Z"
+    },
+    {
+      "seq": 39,
+      "h": "3b421a840371c8a67e9ce41917cd142bd2a979958fb916f0bf28ce8e2c4ff60f",
+      "typ": "supporter",
+      "kind": "issue",
+      "ref": null,
+      "ts": "2026-12-04T22:41:00Z"
+    },
+    {
+      "seq": 40,
+      "h": "9bd66325bb42315520272b038ac44f0f9ea5cb2535da48cdcb706521d3f879c4",
+      "typ": "entitlement-record",
+      "kind": "issue",
+      "ref": null,
+      "ts": "2026-12-04T22:41:01Z"
     }
   ],
-  "generatedAt": "2026-12-04T18:39:28Z",
+  "generatedAt": "2026-12-04T23:20:32Z",
   "closed": false
 }
