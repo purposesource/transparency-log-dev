@@ -1,0 +1,10 @@
+{
+  "checkpoint": "checkpoints/20261204T232023Z_40.jws",
+  "origin_url": "https://github.com/purposesource/transparency-log-dev",
+  "snapshot_swhid": "swh:1:snp:16e36e21ba777a3d67d983e313775d521937adbe",
+  "visit_date": "2026-12-04T23:39:44.991000+00:00",
+  "visit_status": "full",
+  "save_request_id": null,
+  "save_request_url": null,
+  "mirror_commit": "06b6ce4d6ee83ef1cae2e3d2a8da97bfc8e36eb0"
+}
