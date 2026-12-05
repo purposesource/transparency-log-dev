@@ -1,0 +1,39 @@
+{
+  "detectedAt": "2026-12-05T12:39:42Z",
+  "origin": "https://dev-api.purposesource.org",
+  "env": "dev",
+  "fingerprint": "1bba7a95a4e4e3ad8c6639a0d1af1420c7f89465beade833d219e217b4ecb2a2",
+  "reasons": [
+    "ct/checkpoint-latest.json payload carries a member, which ct-checkpoint.v1 does not define"
+  ],
+  "files": [
+    {
+      "path": "ct/latest.json",
+      "url": "https://dev-api.purposesource.org/ct/latest.json",
+      "sha256": "a87f15b51930eeec6ca1fe9f743fbaf43aa6ab7f284b84270bd947129377bf93",
+      "kept": true,
+      "withheldBecause": null
+    },
+    {
+      "path": "ct/0.json",
+      "url": "https://dev-api.purposesource.org/ct/0.json",
+      "sha256": "15a3bdbf6a731d0f85c467005646db74d7039bde4ba055a9260e058e4990e477",
+      "kept": true,
+      "withheldBecause": null
+    },
+    {
+      "path": "jwks.json",
+      "url": "https://dev-api.purposesource.org/jwks.json",
+      "sha256": "ac4e547706adc42fc92b9c1eb4a25740035d7f9bbeb3f5d6227faac6360f5b6c",
+      "kept": true,
+      "withheldBecause": null
+    },
+    {
+      "path": "ct/checkpoint-latest.json",
+      "url": "https://dev-api.purposesource.org/ct/checkpoint-latest.json",
+      "sha256": "1e5216999388f38e013afb79f79ab4462537423262227669759d7a2700c8bdf6",
+      "kept": false,
+      "withheldBecause": "ct/checkpoint-latest.json payload carries a member, which ct-checkpoint.v1 does not define"
+    }
+  ]
+}
