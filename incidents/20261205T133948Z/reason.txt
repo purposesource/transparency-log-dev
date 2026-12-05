@@ -1,0 +1,1 @@
+ct/checkpoint-latest.json payload carries a member, which ct-checkpoint.v1 does not define
