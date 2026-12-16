@@ -254,6 +254,11 @@ export function verifyState(state, { env, extra = [] } = {}) {
       continue;
     }
     const { header, payload } = token;
+    // What this checkpoint still waits for: 'key' (its key is pending), 'head' (the mirror's copy
+    // of its head segment does not reach its head), 'root' (the copy of the log does not reach its
+    // tree from seq 0). The mirror turns a wait older than its window into an incident
+    // (lib/evaluate.mjs).
+    const waiting = [];
     if (checkpointName(payload.asOf, payload.headSeq) !== name) problems.push(`${at}: its name does not follow from its signed asOf and headSeq`);
     if (fence && !header.kid.startsWith(fence)) problems.push(`${at}: signed under ${header.kid}, outside the ${env} fence (${fence}…)`);
     const key = keys.get(header.kid);
@@ -265,13 +270,17 @@ export function verifyState(state, { env, extra = [] } = {}) {
       // signs only under the active key, so the honest way to meet this is a key set read from a
       // cache older than the cut-over. It waits for the set to say active, and is named on every
       // run until it does.
-      if (key['psn:status'] === 'pending') pending.push(`${at}: signed under ${header.kid}, which the mirrored key set calls pending; nothing signed under a pending key is accepted until the key set says active`);
+      if (key['psn:status'] === 'pending') {
+        pending.push(`${at}: signed under ${header.kid}, which the mirrored key set calls pending; nothing signed under a pending key is accepted until the key set says active`);
+        waiting.push('key');
+      }
     }
 
     const seg = best.get(payload.headSegment);
     const need = payload.headSeq - payload.headSegment * ENTRIES_PER_SEGMENT + 1;
     if (!seg || seg.doc.entries.length < need) {
       pending.push(`${at}: the mirror's copy of segment ${payload.headSegment} does not reach seq ${payload.headSeq} yet, so headSegmentSha256 waits`);
+      waiting.push('head');
     } else {
       const got = sha256Hex(renderCut(seg.doc, payload.headSeq));
       if (got !== payload.headSegmentSha256) {
@@ -287,8 +296,9 @@ export function verifyState(state, { env, extra = [] } = {}) {
       const head = seg.doc.entries[need - 1];
       if (instantMs(head.ts) > instantMs(payload.asOf)) notes.push(`${at}: the entry at headSeq ${payload.headSeq} is later than asOf (the platform takes asOf before it reads the entries; see the note in tools/lib/verify-state.mjs)`);
     }
-    if (Object.hasOwn(payload, 'treeSize')) trees.push({ at, treeSize: payload.treeSize, rootHash: payload.rootHash });
-    checkpoints.push({ name, asOf: payload.asOf, ms: instantMs(payload.asOf), headSeq: payload.headSeq, kid: header.kid, jws: bytes.toString('latin1') });
+    const tree = Object.hasOwn(payload, 'treeSize');
+    if (tree) trees.push({ at, treeSize: payload.treeSize, rootHash: payload.rootHash, waiting });
+    checkpoints.push({ name, asOf: payload.asOf, ms: instantMs(payload.asOf), headSeq: payload.headSeq, kid: header.kid, jws: bytes.toString('latin1'), tree, treeSize: tree ? payload.treeSize : null, waiting });
   }
   // The tree, recomputed from the mirrored entries: one pass for every checkpoint. `rootHash`
   // commits to every entry from seq 0, where `headSegmentSha256` commits to the head segment
@@ -299,6 +309,7 @@ export function verifyState(state, { env, extra = [] } = {}) {
       const got = roots.get(t.treeSize);
       if (got === undefined) {
         pending.push(`${t.at}: the mirror's copy of the log does not reach seq ${t.treeSize - 1} from seq 0 yet, so rootHash waits`);
+        t.waiting.push('root');
       } else if (got !== t.rootHash) {
         problems.push(`${t.at}: rootHash ${short(t.rootHash)} is not the RFC 6962 tree hash of the log's first ${t.treeSize} entries (${short(got)}): the checkpoint commits to a different log`);
       }
@@ -309,6 +320,10 @@ export function verifyState(state, { env, extra = [] } = {}) {
     const [a, b] = [checkpoints[i - 1], checkpoints[i]];
     if (a.ms === b.ms) problems.push(`checkpoints/${a.name}.jws and checkpoints/${b.name}.jws commit at the same asOf`);
     else if (b.headSeq < a.headSeq) problems.push(`checkpoints/${b.name}.jws is later than checkpoints/${a.name}.jws and commits to an earlier head (${b.headSeq} < ${a.headSeq})`);
+    // A NOTE, not a problem: ct-checkpoint.v1 leaves the tree optional, and a platform put back to
+    // a build from before 1.1.0 signs without it honestly. It is named because a reader who
+    // follows the tree loses it from this checkpoint on.
+    if (a.tree && !b.tree) notes.push(`checkpoints/${b.name}.jws carries no treeSize and rootHash, and the checkpoint before it (checkpoints/${a.name}.jws) does: the tree is not committed to from this checkpoint on`);
   }
   if (ckpLatest) {
     const held = checkpoints.find((c) => c.jws === ckpLatest.doc.jws);

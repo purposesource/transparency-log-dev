@@ -14,6 +14,13 @@
 //     already holds, that excuse lasts the segment's cache window, then it is an incident (a
 //     published segment was removed). A segment that stays missing or open while a later one
 //     is held is an incident 26 hours after the mirror first held the later one.
+//   - A checkpoint may be ahead of what the mirror can check it against: the served log does
+//     not reach its head or its tree yet, or the key set still calls its key pending. Each has
+//     an honest cause that ends by itself (a cached older copy). The checkpoint is mirrored and
+//     the wait is named on every run; 26 hours after the mirror committed the checkpoint (49
+//     hours for a pending key) the wait is an incident: what a signed checkpoint commits to is
+//     not served. A numbered segment served with another segment's document is an incident at
+//     once.
 //   - A 5xx or no answer makes the run skip, green, with a warning.
 //   - "Changed" means new entries, a numbered segment that grew, a new checkpoint, or a
 //     key-set change. A run that sees only a new `generatedAt` commits nothing. When a run
@@ -28,7 +35,7 @@ import { sha256Hex } from './canonical.mjs';
 import { parseCompact } from './jws.mjs';
 import { compareKeySets } from './keys.mjs';
 import { instantMs, parseJson } from './schema.mjs';
-import { CACHE_WINDOW_MS, ENVIRONMENTS, KID_PATTERN, SERVED_PATHS } from './spec.mjs';
+import { CACHE_WINDOW_MS, ENVIRONMENTS, KID_PATTERN, SERVED_PATHS, WAIT_WINDOW_MS } from './spec.mjs';
 import { cloneState } from './state.mjs';
 import { checkpointName, readFile, verifyState } from './verify-state.mjs';
 
@@ -196,6 +203,12 @@ export function evaluate(mirrored, served, { env, clock = null }) {
     const file = read(r, path, 'numbered');
     if (!file) continue;
     const s = file.doc;
+    // The document of another segment at this number: no cache explains it (a cache answers a
+    // path with an older copy of that path), and a copy the mirror already holds would hide it.
+    if (s.segment !== n) {
+      fileProblems.push(`${path} as served declares segment ${s.segment}: it is not the segment its path names`);
+      continue;
+    }
     const m = mirrored.segments.has(n) ? readFile(mirrored.segments.get(n), path, 'numbered').doc : null;
     if (!m) {
       next.segments.set(n, r.bytes);
@@ -293,6 +306,25 @@ export function evaluate(mirrored, served, { env, clock = null }) {
         ? `segment ${w.segment} is still not served, and the mirror has held a later segment since ${iso(since)}, longer than the edge caches a numbered segment (${hours(CACHE_WINDOW_MS.rollover)}): a closed segment is missing`
         : `segment ${w.segment} is still served open (${w.entries} entries), and the mirror has held a later segment since ${iso(since)}, longer than the edge caches a numbered segment (${hours(CACHE_WINDOW_MS.rollover)}): its closed copy is missing`,
     );
+  }
+  // A checkpoint that still waits for what it commits to (lib/verify-state.mjs `waiting`): an
+  // incident once the mirror has held the checkpoint for longer than the wait's honest cause
+  // can last (lib/spec.mjs WAIT_WINDOW_MS). Counted from the mirror's own commit of the
+  // checkpoint file, never from the token's asOf: a checkpoint adopted in this run has waited
+  // for nothing yet, and without a clock (the --history walk) nothing is overdue.
+  for (const c of check.view.checkpoints) {
+    if (!c.waiting.length) continue;
+    const at = `checkpoints/${c.name}.jws`;
+    const since = committedAt(clock, at);
+    if (c.waiting.includes('key') && !insideWindow(clock, since, WAIT_WINDOW_MS.pendingKey)) {
+      overdue.push(`${at} is signed under ${c.kid}, which the key set still calls pending, and the mirror has held the checkpoint since ${iso(since)}, longer than a key set from before a cut-over can stay served (${hours(WAIT_WINDOW_MS.pendingKey)}): a checkpoint is signed under a key that is not in use`);
+    }
+    if (insideWindow(clock, since, WAIT_WINDOW_MS.reach)) continue;
+    if (c.waiting.includes('head')) {
+      overdue.push(`${at} commits to head seq ${c.headSeq}, which the served log still does not reach, and the mirror has held the checkpoint since ${iso(since)}, longer than the edge caches a segment (${hours(WAIT_WINDOW_MS.reach)}): entries a signed checkpoint commits to are not served`);
+    } else if (c.waiting.includes('root')) {
+      overdue.push(`${at} commits to the log's first ${c.treeSize} entries, which the served log still does not hold from seq 0, and the mirror has held the checkpoint since ${iso(since)}, longer than the edge caches a segment (${hours(WAIT_WINDOW_MS.reach)}): entries a signed checkpoint commits to are not served`);
+    }
   }
   result.incidents = [...new Set([...fileProblems, ...added, ...overdue])];
   result.warnings.push(...check.pending);

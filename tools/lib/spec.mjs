@@ -138,4 +138,21 @@ export const CACHE_WINDOW_MS = Object.freeze({
   jwks: 25 * HOUR_MS,
 });
 
+/**
+ * How long a mirrored checkpoint may wait for what it commits to before the wait is an incident
+ * (lib/evaluate.mjs), counted from the mirror's own commit of the checkpoint file.
+ *
+ * - `reach`: the served log does not hold the entries the checkpoint commits to. The platform
+ *   publishes the segments before the checkpoint, from one reading of its database, so only a
+ *   cache can put the checkpoint ahead of the log: a numbered segment's window.
+ * - `pendingKey`: the key set calls the checkpoint's key pending. The platform signs only under
+ *   its active key, so the honest cause is a key set from before the cut-over: a cached copy
+ *   (the key set's window), and a day more for the release that publishes the set saying
+ *   active, which on production is made by hand at the cut-over.
+ */
+export const WAIT_WINDOW_MS = Object.freeze({
+  reach: 26 * HOUR_MS,
+  pendingKey: 49 * HOUR_MS,
+});
+
 export const SHA256_HEX = /^[0-9a-f]{64}$/;
