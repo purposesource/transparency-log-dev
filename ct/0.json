@@ -331,6 +331,38 @@
       "kind": "issue",
       "ref": null,
       "ts": "2026-12-04T22:41:01Z"
+    },
+    {
+      "seq": 41,
+      "h": "08edefacc92d44fa0407f54f62ac6077d24b5970507dcdce24ed1d04f7d43b44",
+      "typ": "supporter",
+      "kind": "issue",
+      "ref": null,
+      "ts": "2026-12-05T12:03:12Z"
+    },
+    {
+      "seq": 42,
+      "h": "33efaeb70864e70ec3147e5a5dbbf26d86b12f7a4e48d2470e8fd5ee4b237619",
+      "typ": "entitlement-record",
+      "kind": "issue",
+      "ref": null,
+      "ts": "2026-12-05T12:03:12Z"
+    },
+    {
+      "seq": 43,
+      "h": "87570bdd9d1fe8aed85e6515dbb784788e91116b23f4c54141923230e309ab2a",
+      "typ": "supporter",
+      "kind": "issue",
+      "ref": null,
+      "ts": "2026-12-05T12:39:44Z"
+    },
+    {
+      "seq": 44,
+      "h": "6736d5efede894e7ae22cf18d1655bcfeb9bc0f54af7040bfc621d5495f92340",
+      "typ": "entitlement-record",
+      "kind": "issue",
+      "ref": null,
+      "ts": "2026-12-05T12:39:44Z"
     }
   ]
 }
