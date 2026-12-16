@@ -205,6 +205,10 @@ that copy, not against this one.
   mirror committed the checkpoint, that is an incident: entries a signed checkpoint commits
   to are not served. For a checkpoint signed under a key the set still calls `pending` the
   limit is 49 hours: the key set's cache, and a day for the release that says `active`.
+  Two things keep that alarm honest. After a rollover, the 26 hours for a checkpoint in the
+  segment that just closed count from the mirror first seeing the later segment, as for the
+  closed copy itself. And a run that refused a served file for another reason names that
+  reason only: a file the mirror did not take says nothing about what a checkpoint waits for.
 - **A 404 means "not served now"** (a cache can hold an absence for a while). For a file the
   mirror already holds, that holds for the same windows; after them, a 404 is an incident (a
   published file was removed). A 5xx or no answer makes the run skip, green, with a warning.

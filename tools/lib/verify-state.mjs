@@ -298,7 +298,7 @@ export function verifyState(state, { env, extra = [] } = {}) {
     }
     const tree = Object.hasOwn(payload, 'treeSize');
     if (tree) trees.push({ at, treeSize: payload.treeSize, rootHash: payload.rootHash, waiting });
-    checkpoints.push({ name, asOf: payload.asOf, ms: instantMs(payload.asOf), headSeq: payload.headSeq, kid: header.kid, jws: bytes.toString('latin1'), tree, treeSize: tree ? payload.treeSize : null, waiting });
+    checkpoints.push({ name, asOf: payload.asOf, ms: instantMs(payload.asOf), headSeq: payload.headSeq, headSegment: payload.headSegment, kid: header.kid, jws: bytes.toString('latin1'), tree, treeSize: tree ? payload.treeSize : null, waiting });
   }
   // The tree, recomputed from the mirrored entries: one pass for every checkpoint. `rootHash`
   // commits to every entry from seq 0, where `headSegmentSha256` commits to the head segment

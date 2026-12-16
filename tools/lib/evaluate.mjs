@@ -207,6 +207,7 @@ export function evaluate(mirrored, served, { env, clock = null }) {
     // path with an older copy of that path), and a copy the mirror already holds would hide it.
     if (s.segment !== n) {
       fileProblems.push(`${path} as served declares segment ${s.segment}: it is not the segment its path names`);
+      extra.push({ label: `${path} as served`, doc: s });
       continue;
     }
     const m = mirrored.segments.has(n) ? readFile(mirrored.segments.get(n), path, 'numbered').doc : null;
@@ -312,21 +313,35 @@ export function evaluate(mirrored, served, { env, clock = null }) {
   // can last (lib/spec.mjs WAIT_WINDOW_MS). Counted from the mirror's own commit of the
   // checkpoint file, never from the token's asOf: a checkpoint adopted in this run has waited
   // for nothing yet, and without a clock (the --history walk) nothing is overdue.
-  for (const c of check.view.checkpoints) {
-    if (!c.waiting.length) continue;
-    const at = `checkpoints/${c.name}.jws`;
-    const since = committedAt(clock, at);
-    if (c.waiting.includes('key') && !insideWindow(clock, since, WAIT_WINDOW_MS.pendingKey)) {
-      overdue.push(`${at} is signed under ${c.kid}, which the key set still calls pending, and the mirror has held the checkpoint since ${iso(since)}, longer than a key set from before a cut-over can stay served (${hours(WAIT_WINDOW_MS.pendingKey)}): a checkpoint is signed under a key that is not in use`);
-    }
-    if (insideWindow(clock, since, WAIT_WINDOW_MS.reach)) continue;
-    if (c.waiting.includes('head')) {
-      overdue.push(`${at} commits to head seq ${c.headSeq}, which the served log still does not reach, and the mirror has held the checkpoint since ${iso(since)}, longer than the edge caches a segment (${hours(WAIT_WINDOW_MS.reach)}): entries a signed checkpoint commits to are not served`);
-    } else if (c.waiting.includes('root')) {
-      overdue.push(`${at} commits to the log's first ${c.treeSize} entries, which the served log still does not hold from seq 0, and the mirror has held the checkpoint since ${iso(since)}, longer than the edge caches a segment (${hours(WAIT_WINDOW_MS.reach)}): entries a signed checkpoint commits to are not served`);
+  //
+  // Only in a run that refused nothing: a served file the mirror refused is not in `next`, so a
+  // wait beside it says nothing about what is served, and the run is an incident for its own
+  // reason already.
+  const late = [];
+  if (clock && fileProblems.length === 0 && added.length === 0) {
+    for (const c of check.view.checkpoints) {
+      if (!c.waiting.length) continue;
+      const at = `checkpoints/${c.name}.jws`;
+      // A checkpoint adopted in this run has waited for nothing yet, whatever git remembers of
+      // its path (a file once removed by a repair commit still has a date there).
+      const since = mirrored.checkpoints.has(c.name) ? committedAt(clock, at) : clock.now;
+      if (c.waiting.includes('key') && !insideWindow(clock, since, WAIT_WINDOW_MS.pendingKey)) {
+        late.push(`${at} is signed under ${c.kid}, which the mirrored key set calls pending, and the mirror has held the checkpoint since ${iso(since)}, longer than a key set from before a cut-over can stay served (${hours(WAIT_WINDOW_MS.pendingKey)}): nothing signed under a pending key is accepted`);
+      }
+      // Once the head's segment has closed, the mirror reads it from its numbered copy alone,
+      // which may be served open for a while yet. That wait starts at the rollover, when the
+      // mirror first held the later segment, not at a checkpoint committed long before it.
+      const rolled = check.view.latestSegment > c.headSegment ? (clock.heldSince(c.headSegment + 1) ?? clock.now) : null;
+      const waited = rolled === null ? since : Math.max(since, rolled);
+      if (insideWindow(clock, waited, WAIT_WINDOW_MS.reach)) continue;
+      if (c.waiting.includes('head')) {
+        late.push(`${at} commits to head seq ${c.headSeq}, which the served log still does not reach, and that has lasted since ${iso(waited)}, longer than the edge caches a segment (${hours(WAIT_WINDOW_MS.reach)}): entries a signed checkpoint commits to are not served`);
+      } else if (c.waiting.includes('root')) {
+        late.push(`${at} commits to the log's first ${c.treeSize} entries, which the served log still does not hold from seq 0, and that has lasted since ${iso(waited)}, longer than the edge caches a segment (${hours(WAIT_WINDOW_MS.reach)}): entries a signed checkpoint commits to are not served`);
+      }
     }
   }
-  result.incidents = [...new Set([...fileProblems, ...added, ...overdue])];
+  result.incidents = [...new Set([...fileProblems, ...added, ...overdue, ...late])];
   result.warnings.push(...check.pending);
   // Notes are never failures. Those the served bytes add are shown once, as warnings, in the
   // run that adopts them; tools/verify.mjs prints every note on every check.
