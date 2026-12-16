@@ -1,8 +1,15 @@
 // The key set only grows (plan correction 5; FS08-102 and CERT-022: historical keys stay for
 // ever). A kid never disappears, a kid's key material never changes, a key's window never
 // opens at a different time (a changed notBefore would backdate the key), and a new kid is
-// flagged. A key's STANDING (psn:status, psn:validityWindow.notAfter) may move forward (active
-// to retired to compromised, a window that closes); that is a key-set change and is committed.
+// flagged. A key's STANDING (psn:status, psn:validityWindow.notAfter) may move forward (pending
+// to active to retired to compromised, a window that closes, a compromised key that names one
+// more incident list); that is a key-set change and is committed.
+//
+// A PENDING KEY (jwks.v1 1.2.0) is published ahead of its cut-over and signs at no instant. Its
+// notBefore is the earliest instant it may come into use, so while the key is pending that
+// instant may move LATER: a postponed cut-over, and the cut-over itself, where notBefore becomes
+// the instant the key came into use. It never moves earlier, an active key never becomes
+// pending again, and once a key is in use its notBefore is fixed as before.
 //
 // A served key set that is an OLDER version of the mirrored one (a kid missing, or a
 // standing that moved backwards, and nothing newer) may be a stale cache read: /jwks.json is
@@ -17,7 +24,7 @@
 // the signature check here. The out-of-band copy is the key set committed with signed
 // commits to the public specification repository (CERT-021, FS08-102).
 
-import { KEY_MATERIAL, KEY_STATUSES } from './spec.mjs';
+import { KEY_INCIDENTS, KEY_MATERIAL, KEY_STANDING_ORDER } from './spec.mjs';
 import { instantMs } from './schema.mjs';
 
 const byKid = (doc) => new Map((doc?.keys ?? []).map((k) => [k.kid, k]));
@@ -28,6 +35,7 @@ function standingOf(key) {
     status: Object.hasOwn(key, 'psn:status') ? key['psn:status'] : null,
     notBefore: w?.notBefore ?? null,
     notAfter: w && Object.hasOwn(w, 'notAfter') ? w.notAfter : null,
+    incidents: Array.isArray(key[KEY_INCIDENTS]) ? key[KEY_INCIDENTS] : [],
   };
 }
 
@@ -36,15 +44,30 @@ function compareStanding(a, b) {
   const sa = standingOf(a);
   const sb = standingOf(b);
   const same = (x, y) => x === y || (x !== null && y !== null && instantMs(x) === instantMs(y));
-  if (sa.status === sb.status && same(sa.notBefore, sb.notBefore) && same(sa.notAfter, sb.notAfter)) return 'same';
-  if (!same(sa.notBefore, sb.notBefore)) return 'backdated';
-  const ra = KEY_STATUSES.indexOf(sa.status);
-  const rb = KEY_STATUSES.indexOf(sb.status);
+  // A compromised key's incident lists: a list is final once published, so the paths only grow.
+  const within = (x, y) => x.every((p) => y.includes(p));
+  const sameLists = sa.incidents.length === sb.incidents.length && within(sa.incidents, sb.incidents);
+  const named = sb.incidents.length > sa.incidents.length && within(sa.incidents, sb.incidents);
+  const unnamed = sa.incidents.length > sb.incidents.length && within(sb.incidents, sa.incidents);
+  if (sa.status === sb.status && same(sa.notBefore, sb.notBefore) && same(sa.notAfter, sb.notAfter) && sameLists) return 'same';
+  const ra = KEY_STANDING_ORDER.indexOf(sa.status);
+  const rb = KEY_STANDING_ORDER.indexOf(sb.status);
+  // The window's start: fixed once a key is in use. Where either copy calls the key pending it
+  // may differ, and then it must have moved the way the standing did: later with a step
+  // forward (or while the key waits), earlier only in an older copy of the set.
+  let start = 0;
+  if (!same(sa.notBefore, sb.notBefore)) {
+    const waiting = sa.status === 'pending' || sb.status === 'pending';
+    if (!waiting || sa.notBefore === null || sb.notBefore === null) return 'backdated';
+    start = instantMs(sb.notBefore) > instantMs(sa.notBefore) ? 1 : -1;
+    if ((start < 0 && rb > ra) || (start > 0 && rb < ra)) return 'backdated';
+  }
   const closes = sa.notAfter === null && sb.notAfter !== null;
   const opens = sa.notAfter !== null && sb.notAfter === null;
   const moved = sa.notAfter !== null && sb.notAfter !== null && !same(sa.notAfter, sb.notAfter);
-  if (rb >= ra && !opens && !moved && (rb > ra || closes)) return 'later';
-  if (rb <= ra && !closes && !moved && (rb < ra || opens)) return 'earlier';
+  const relisted = !sameLists && !named && !unnamed;
+  if (rb >= ra && !opens && !moved && !unnamed && !relisted && start >= 0 && (rb > ra || closes || named || start > 0)) return 'later';
+  if (rb <= ra && !closes && !moved && !named && !relisted && start <= 0 && (rb < ra || opens || unnamed || start < 0)) return 'earlier';
   return 'changed';
 }
 
@@ -79,7 +102,7 @@ export function compareKeySets(mirroredDoc, servedDoc) {
     }
     const standing = compareStanding(key, now);
     if (standing === 'backdated') {
-      problems.push(`jwks.json: the validity window of ${kid} now opens at a different time (psn:validityWindow.notBefore changed); a key's notBefore never changes, and an earlier one would backdate the key`);
+      problems.push(`jwks.json: the validity window of ${kid} now opens at a different time (psn:validityWindow.notBefore changed); a key's notBefore never changes once the key is in use, a pending key's moves only later, and an earlier one would backdate the key`);
     } else if (standing === 'later') {
       newer++;
       notices.push(`jwks.json: the standing of ${kid} moved forward (now ${now['psn:status'] ?? 'no status'})`);

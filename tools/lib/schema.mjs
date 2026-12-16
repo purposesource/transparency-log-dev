@@ -19,6 +19,8 @@ import {
   ENTRY_TYPS,
   ENVIRONMENTS,
   JWKS_ALLOWED,
+  KEY_INCIDENTS,
+  KEY_INCIDENT_PATH,
   KEY_MATERIAL,
   KEY_STANDING,
   KEY_STATUSES,
@@ -139,6 +141,7 @@ const KNOWN_MEMBERS = new Set([
   ...JWKS_ALLOWED,
   ...KEY_MATERIAL,
   ...KEY_STANDING,
+  KEY_INCIDENTS,
   'notBefore',
   'notAfter',
 ]);
@@ -265,10 +268,20 @@ export function checkpointPayloadProblems(p, at) {
   if (Object.hasOwn(p, 'headSeq') && !isUint(p.headSeq)) out.push(`${at}: \`headSeq\` is not an integer from 0`);
   if (Object.hasOwn(p, 'headSegment') && !isUint(p.headSegment)) out.push(`${at}: \`headSegment\` is not an integer from 0`);
   if (Object.hasOwn(p, 'headSegmentSha256') && !isSha256(p.headSegmentSha256)) out.push(`${at}: \`headSegmentSha256\` is not 64 lowercase hex characters`);
+  // 1.1.0: the Merkle tree. Both members or neither (`dependentRequired`).
+  const hasSize = Object.hasOwn(p, 'treeSize');
+  const hasRoot = Object.hasOwn(p, 'rootHash');
+  if (hasSize && !(isUint(p.treeSize) && p.treeSize >= 1)) out.push(`${at}: \`treeSize\` is not an integer from 1`);
+  if (hasRoot && !isSha256(p.rootHash)) out.push(`${at}: \`rootHash\` is not 64 lowercase hex characters`);
+  if (hasSize !== hasRoot) out.push(`${at} carries \`${hasSize ? 'treeSize' : 'rootHash'}\` without \`${hasSize ? 'rootHash' : 'treeSize'}\`: the two come together or not at all`);
   if (Object.hasOwn(p, 'kid') && !(typeof p.kid === 'string' && KID_PATTERN.test(p.kid))) out.push(`${at}: \`kid\` does not match ct-checkpoint.v1's pattern`);
   if (Object.hasOwn(p, 'iss') && !(typeof p.iss === 'string' && ISSUER.test(p.iss))) out.push(`${at}: \`iss\` is not an https origin`);
   if (out.length === 0 && p.headSegment !== Math.floor(p.headSeq / ENTRIES_PER_SEGMENT)) {
     out.push(`${at}: \`headSegment\` is not the segment \`headSeq\` falls in (headSeq ÷ ${ENTRIES_PER_SEGMENT})`);
+  }
+  // The contract states this in `treeSize`'s description: the tree covers seq 0 through headSeq.
+  if (out.length === 0 && hasSize && p.treeSize !== p.headSeq + 1) {
+    out.push(`${at}: \`treeSize\` is not \`headSeq\` + 1, the number of entries the tree covers`);
   }
   return out;
 }
@@ -297,10 +310,11 @@ function base64url32(value) {
 }
 
 /**
- * edge-public.v1 Jwks for /jwks.json, held to what a published set carries: the seven key
- * members and the two `psn:` standing members, nothing else (a member nobody named could be
- * private material); each kid once; each key a point on P-256; `sandbox` absent (it marks
- * only the sandbox set); and every kid inside the environment's fence.
+ * edge-public.v1 Jwks for /jwks.json (jwks.v1 1.3.0), held to what a published set carries: the
+ * seven key members and the two `psn:` standing members, and on a compromised key the list of
+ * its incident lists, nothing else (a member nobody named could be private material); each kid
+ * once; each key a point on P-256; `sandbox` absent (it marks only the sandbox set); and every
+ * kid inside the environment's fence.
  */
 export function jwksProblems(doc, file, env) {
   const out = [];
@@ -319,7 +333,7 @@ export function jwksProblems(doc, file, env) {
       return;
     }
     for (const k of Object.keys(key)) {
-      if (!KEY_MATERIAL.includes(k) && !KEY_STANDING.includes(k)) out.push(`${at} carries ${memberLabel(k)}, which a published key does not carry`);
+      if (!KEY_MATERIAL.includes(k) && !KEY_STANDING.includes(k) && k !== KEY_INCIDENTS) out.push(`${at} carries ${memberLabel(k)}, which a published key does not carry`);
     }
     for (const k of KEY_MATERIAL) if (!Object.hasOwn(key, k)) out.push(`${at} has no \`${k}\``);
     if (Object.hasOwn(key, 'kty') && key.kty !== 'EC') out.push(`${at}: \`kty\` is not EC`);
@@ -345,7 +359,14 @@ export function jwksProblems(doc, file, env) {
         out.push(`${at}: (x, y) is not a point on P-256`);
       }
     }
-    if (Object.hasOwn(key, 'psn:status') && !KEY_STATUSES.includes(key['psn:status'])) out.push(`${at}: \`psn:status\` is not active, retired or compromised`);
+    if (Object.hasOwn(key, 'psn:status') && !KEY_STATUSES.includes(key['psn:status'])) out.push(`${at}: \`psn:status\` is not active, retired, compromised or pending`);
+    if (Object.hasOwn(key, KEY_INCIDENTS)) {
+      const list = key[KEY_INCIDENTS];
+      if (key['psn:status'] !== 'compromised') out.push(`${at} carries \`psn:incidents\`, which only a compromised key carries`);
+      if (!Array.isArray(list) || list.length === 0) out.push(`${at}: \`psn:incidents\` is not a list of at least one path`);
+      else if (!list.every((p) => typeof p === 'string' && KEY_INCIDENT_PATH.test(p))) out.push(`${at}: \`psn:incidents\` holds something that is not a /ct/incident-{date}.json path`);
+      else if (new Set(list).size !== list.length) out.push(`${at}: \`psn:incidents\` names a list twice`);
+    }
     if (Object.hasOwn(key, 'psn:validityWindow')) {
       const w = key['psn:validityWindow'];
       if (!isObject(w)) out.push(`${at}: \`psn:validityWindow\` is not an object`);

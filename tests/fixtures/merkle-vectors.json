@@ -1,0 +1,94 @@
+{
+  "$comment": "The tree hashes of examples/ct-proof.v1.golden.json in github.com/purposesource/spec (commit 68294a2), copied without change: the vectors every implementation of ct-checkpoint.v1 1.1.0 and ct-proof.v1 runs. The audit paths and consistency proofs of that file are left out, because this mirror recomputes tree hashes only. Hashes are lowercase hex SHA-256.",
+  "reference": {
+    "source": "The eight-leaf test tree of the Certificate Transparency reference implementation, for RFC 6962 §2.1: google/certificate-transparency cpp/merkletree/merkle_tree_test.cc (kSHA256Paths and kSHA256Proofs, which number leaves from 1, so its leaf 1 is index 0 here) and transparency-dev/merkle testonly/constants.go (LeafInputs and RootHashes).",
+    "leafInputs": [
+      "",
+      "00",
+      "10",
+      "2021",
+      "3031",
+      "40414243",
+      "5051525354555657",
+      "606162636465666768696a6b6c6d6e6f"
+    ],
+    "emptyTreeHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "roots": [
+      {
+        "treeSize": 1,
+        "rootHash": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+      },
+      {
+        "treeSize": 2,
+        "rootHash": "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125"
+      },
+      {
+        "treeSize": 3,
+        "rootHash": "aeb6bcfe274b70a14fb067a5e5578264db0fa9b51af5e0ba159158f329e06e77"
+      },
+      {
+        "treeSize": 4,
+        "rootHash": "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+      },
+      {
+        "treeSize": 5,
+        "rootHash": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4"
+      },
+      {
+        "treeSize": 6,
+        "rootHash": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef"
+      },
+      {
+        "treeSize": 7,
+        "rootHash": "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c"
+      },
+      {
+        "treeSize": 8,
+        "rootHash": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328"
+      }
+    ]
+  },
+  "logEntries": {
+    "source": "examples/ct-segment.v1.example.json: its four entries as leaves, each leaf input the JCS form of the entry as the segment publishes it.",
+    "leaves": [
+      {
+        "seq": 0,
+        "leafInput": "{\"h\":\"5c1a8f3e2d0b9c7a6e5d4f3b2a1908675c1a8f3e2d0b9c7a6e5d4f3b2a190867\",\"kind\":\"issue\",\"ref\":null,\"seq\":0,\"ts\":\"2027-03-01T09:00:00Z\",\"typ\":\"supporter\"}",
+        "leafHash": "7762016b840f273eb025af27d28ddd857a963b956765522ee995645bf06a0b4c"
+      },
+      {
+        "seq": 1,
+        "leafInput": "{\"h\":\"2d26217db718560c138d6b63d164b8b9002df9f21d9ae39b516c454b3e581129\",\"kind\":\"revoke\",\"ref\":\"5c1a8f3e2d0b9c7a6e5d4f3b2a1908675c1a8f3e2d0b9c7a6e5d4f3b2a190867\",\"seq\":1,\"ts\":\"2027-03-01T12:00:00Z\",\"typ\":\"supporter\"}",
+        "leafHash": "8a05428f013e4a93125014ce458fef25b2665ba358e8e0648a3c2eff6504351d"
+      },
+      {
+        "seq": 2,
+        "leafInput": "{\"h\":\"a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90\",\"kind\":\"issue\",\"ref\":null,\"seq\":2,\"ts\":\"2027-04-01T00:00:00Z\",\"typ\":\"license-status\"}",
+        "leafHash": "92ca10e2f8412dbc13ae5e7ea4b95ba511b4e8395df7ab5893b4e161852c3fa6"
+      },
+      {
+        "seq": 3,
+        "leafInput": "{\"h\":\"d223b65257d75da16787affaac021783a5b5f309d71bff1e16f9540e48457d5d\",\"kind\":\"record\",\"ref\":\"a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90\",\"seq\":3,\"ts\":\"2027-04-01T00:05:00Z\",\"typ\":\"license-status\"}",
+        "leafHash": "9e8b990aa1a8de951456e298b269ef272303989bb078457c361bd42af5d37895"
+      }
+    ],
+    "roots": [
+      {
+        "treeSize": 1,
+        "rootHash": "7762016b840f273eb025af27d28ddd857a963b956765522ee995645bf06a0b4c"
+      },
+      {
+        "treeSize": 2,
+        "rootHash": "13e612128ba234ff9bf89282e52236ad201a38e043f51e102f315a216a3ef90d"
+      },
+      {
+        "treeSize": 3,
+        "rootHash": "c6bf965e6914f257ce372287fb402776aa24ae5a071af6d7ab1e406bdadab7c0"
+      },
+      {
+        "treeSize": 4,
+        "rootHash": "5d4185c8aaa184d908437280f8ca5ecef88bf7a127d0ab2a072b332482e163ca"
+      }
+    ]
+  }
+}

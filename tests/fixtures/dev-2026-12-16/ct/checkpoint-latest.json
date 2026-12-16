@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-05T13:20:25Z",
+  "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBzbi1kZXYtMjAyNi00IiwidHlwIjoiYXBwbGljYXRpb24vcHNuLWN0LWNoZWNrcG9pbnQrandzIn0.eyJhc09mIjoiMjAyNi0xMi0wNVQxMzoyMDoyMFoiLCJoZWFkU2VnbWVudCI6MCwiaGVhZFNlZ21lbnRTaGEyNTYiOiJmZDViMzU0YjRjODkzMzEzZjM3Yzk5MmZhZGFhMzdjMjEwZWZmODBhMTRkM2YzZDY5MGQxM2JhMDA2ZTM5NDFjIiwiaGVhZFNlcSI6NDQsImlzcyI6Imh0dHBzOi8vZGV2LWFwaS5wdXJwb3Nlc291cmNlLm9yZyIsImtpZCI6InBzbi1kZXYtMjAyNi00Iiwicm9vdEhhc2giOiJkMmVlOGRkZjJlNTE4M2MxMDJiMDVlM2RjZWY5MzIzMGEzNDE2YzBhOTMxMjkxZDZlODEyMjRkNTVjMGQxOTlmIiwidHJlZVNpemUiOjQ1fQ.wGXnkGcCDr4ZH5Yf5SjoF3HyX7kKh3Wed5DH2wkkNCnPb2pSEh3WyUxU7l314m07aTe-1akEZB9c5f5Q6hlVgg",
+  "payload": {
+    "asOf": "2026-12-05T13:20:20Z",
+    "headSeq": 44,
+    "headSegment": 0,
+    "headSegmentSha256": "fd5b354b4c893313f37c992fadaa37c210eff80a14d3f3d690d13ba006e3941c",
+    "treeSize": 45,
+    "rootHash": "d2ee8ddf2e5183c102b05e3dcef93230a3416c0a931291d6e81224d55c0d199f",
+    "kid": "psn-dev-2026-4",
+    "iss": "https://dev-api.purposesource.org"
+  }
+}

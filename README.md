@@ -80,7 +80,9 @@ Each file on its own:
   `edge-public.v1`. Its token follows `ct-checkpoint.v1` (specification 1.0.0). The convenience
   payload says exactly what the signed payload says.
 - **The key set** carries the seven public members of each key and the two `psn:` standing
-  members, and nothing else. Each kid appears once, and each key is a point on P-256.
+  members, and nothing else. Each kid appears once, and each key is a point on P-256. A key's
+  status is `pending`, `active`, `retired` or `compromised`. Only a compromised key may also
+  name the incident lists that concern it (`psn:incidents`); those lists are not copied here.
 - **Nothing in any file is email-shaped or name-shaped.** A value holding an `@` or whitespace
   fails.
 - **The segments (`ct/{n}.json`, `ct/latest.json`) and the checkpoint artifact are in the byte
@@ -100,12 +102,24 @@ The log as a whole:
 The checkpoints:
 
 - Each token is ES256 and verifies under its kid in `jwks.json`.
+- A checkpoint signed under a key the key set calls `pending` is kept and named as a warning on
+  every run, until the key set says `active`. A pending key is published ahead of its
+  cut-over and is entitled to sign nothing, so the honest way to see this is a key set read
+  from a cache older than the cut-over.
 - On this repository the kid starts `psn-dev-`. On the production repository it starts `psn-prod-`.
 - Its file name follows from its signed `asOf` and `headSeq`.
 - **Its `headSegmentSha256` is the SHA-256 of the head segment, cut at `headSeq` and rendered
   again.** This is the check that gives a checkpoint its meaning: a validly signed checkpoint
   that commits to a different log fails here. It is re-checked on every run, so it stays true as
   the log grows.
+- **If it carries `treeSize` and `rootHash`, `rootHash` is the Merkle tree hash of every entry
+  from seq 0 through `headSeq`**, computed again from the mirrored entries: the tree of
+  [RFC 6962](https://www.rfc-editor.org/rfc/rfc6962) section 2.1, each leaf the canonical
+  JSON form ([RFC 8785](https://www.rfc-editor.org/rfc/rfc8785)) of one entry. `treeSize` is
+  always `headSeq` + 1, and the two members come together or not at all. A checkpoint signed
+  before the platform published the tree carries neither, and stays valid. The inclusion and
+  consistency proofs the platform publishes beside the log (`ct-proof.v1`) are not copied
+  here: anyone can compute them from the entries this repository holds.
 - If the entry at `headSeq` is later than `asOf`, that is printed as a note, never a failure.
   The platform currently takes `asOf` before it reads the entries, and an entry's time may run
   up to two minutes ahead, so an honest checkpoint can show this by a little.
@@ -149,7 +163,10 @@ that copy. Anyone able to substitute both the edge's checkpoint and the edge's k
 pass that check, so it shows only that the two agree. What the mirror adds is history. A kid
 never disappears from the key set, a kid's key material never changes, a key's validity window
 never opens at a different time (a changed `notBefore` would backdate the key), and a new kid is
-flagged in the run. A copy of the set served late from a cache is not mistaken for a key
+flagged in the run. One case is different: a `pending` key, published ahead of its cut-over,
+states the earliest instant it may come into use, and that instant may move later, while it
+waits and when it becomes `active`. It never moves earlier, and a key in use never becomes
+`pending` again. A copy of the set served late from a cache is not mistaken for a key
 leaving, for as long as a cache can hold one (25 hours after the mirror committed the newer
 set), and never when the served set was generated later than the mirrored one.
 
@@ -296,7 +313,7 @@ orchestrator re-enables the workflow at switch 56.
 
 ## Specification versions
 
-This mirror follows `ct-segment.v1` 1.3.0, `ct-checkpoint.v1` 1.0.0 and the `Jwks` and
+This mirror follows `ct-segment.v1` 1.3.0, `ct-checkpoint.v1` 1.1.0, `jwks.v1` 1.3.0 and the `Jwks` and
 `CtCheckpointArtifact` components of `edge-public.v1`, all in the public
 [specification repository](https://github.com/purposesource/spec). It already accepts a
 `record` entry kind, planned for recording waivers, so that kind cannot raise a false incident

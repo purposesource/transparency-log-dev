@@ -11,6 +11,9 @@
 //    integers, null and ASCII strings) and to the test vectors in tests/fixtures (the first
 //    signed dev checkpoint and the segment it commits to). See README, "Re-rendering a
 //    segment".
+//
+// And the Merkle tree a checkpoint's `rootHash` is taken over (ct-checkpoint.v1 1.1.0,
+// ct-proof.v1): RFC 6962 section 2.1, a leaf's input the JCS form of its log entry.
 
 import { createHash } from 'node:crypto';
 
@@ -91,6 +94,55 @@ export function renderCut(doc, headSeq) {
 /** A revoke/status/record entry's own `h`: SHA-256 of JCS({kind, ref, ts, typ}). */
 export function ownEntryHash(entry) {
   return sha256Hex(jcs({ kind: entry.kind, ref: entry.ref, ts: entry.ts, typ: entry.typ }));
+}
+
+/* ------------------------------------------- the Merkle tree (ct-checkpoint.v1 1.1.0) */
+
+/**
+ * A log entry as a leaf of the tree (ct-proof.v1, "THE TREE"): the UTF-8 bytes of the RFC 8785
+ * form of the entry exactly as its segment publishes it, every member, `seq` included.
+ */
+export function leafInput(entry) {
+  return Buffer.from(jcs(entryBody(entry)), 'utf8');
+}
+
+const LEAF_PREFIX = Buffer.from([0x00]);
+const NODE_PREFIX = Buffer.from([0x01]);
+const leafHash = (input) => createHash('sha256').update(LEAF_PREFIX).update(input).digest();
+const nodeHash = (left, right) => createHash('sha256').update(NODE_PREFIX).update(left).update(right).digest();
+
+/**
+ * RFC 6962 section 2.1 Merkle Tree Hashes, in one pass over the leaves: for every size in `sizes`
+ * that the leaves reach, the tree hash over the first `size` leaf inputs, as lowercase hex.
+ * A size the leaves do not reach is left out of the answer.
+ *
+ * The pass keeps the perfect subtrees of the leaves read so far, largest first (one for each
+ * 1 bit of the count). The tree hash at a size is those subtrees folded from the right:
+ * RFC 6962 splits n leaves at the largest power of two below n, so the left child is the
+ * largest perfect subtree and the right child is the tree over the rest. One pass serves
+ * every checkpoint the mirror holds, however many there are.
+ */
+export function merkleRoots(leafInputs, sizes) {
+  const want = new Set(sizes);
+  const roots = new Map();
+  if (want.has(0)) roots.set(0, sha256Hex(Buffer.alloc(0)));
+  const subtrees = []; // { hash, height }, left to right
+  let count = 0;
+  for (const input of leafInputs) {
+    let node = { hash: leafHash(input), height: 0 };
+    while (subtrees.length && subtrees[subtrees.length - 1].height === node.height) {
+      const left = subtrees.pop();
+      node = { hash: nodeHash(left.hash, node.hash), height: node.height + 1 };
+    }
+    subtrees.push(node);
+    count += 1;
+    if (want.has(count)) {
+      let hash = subtrees[subtrees.length - 1].hash;
+      for (let i = subtrees.length - 2; i >= 0; i--) hash = nodeHash(subtrees[i].hash, hash);
+      roots.set(count, hash.toString('hex'));
+    }
+  }
+  return roots;
 }
 
 /** `/ct/checkpoint-latest.json` in the published order: envelope, `jws`, then the payload in the contract's order. */

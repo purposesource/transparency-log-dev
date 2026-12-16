@@ -60,8 +60,14 @@ export const SEGMENT_ALLOWED = Object.freeze([...SEGMENT_MEMBERS, 'generatedAt',
 /** ct-segment.v1 `source`, and the same enum on the key set. */
 export const SOURCES = Object.freeze(['registry-v0', 'sample', 'fixture', 'platform']);
 
-/** ct-checkpoint.v1: the payload's members, in the contract's order. The first four are required. */
-export const CHECKPOINT_MEMBERS = Object.freeze(['asOf', 'headSeq', 'headSegment', 'headSegmentSha256', 'kid', 'iss']);
+/**
+ * ct-checkpoint.v1 (1.1.0): the payload's members, in the contract's order. The first four are
+ * required. `treeSize` and `rootHash` (the RFC 6962 Merkle tree over the log's entries, 1.1.0)
+ * come together or not at all: a checkpoint signed before 1.1.0 carries neither and stays valid.
+ */
+export const CHECKPOINT_MEMBERS = Object.freeze(['asOf', 'headSeq', 'headSegment', 'headSegmentSha256', 'treeSize', 'rootHash', 'kid', 'iss']);
+/** ct-checkpoint.v1 `dependentRequired`: each of the two names the other. */
+export const CHECKPOINT_TREE_MEMBERS = Object.freeze(['treeSize', 'rootHash']);
 export const CHECKPOINT_REQUIRED = Object.freeze(['asOf', 'headSeq', 'headSegment', 'headSegmentSha256']);
 
 /** ct-checkpoint.v1 x-psn.signature. */
@@ -81,7 +87,16 @@ export const KID_PATTERN = /^psn-(dev|prod|sandbox)-[0-9]{4}-[0-9]+$/;
 export const JWKS_ALLOWED = Object.freeze(['schemaVersion', 'generatedAt', 'source', 'sandbox', 'keys']);
 export const KEY_MATERIAL = Object.freeze(['kty', 'crv', 'x', 'y', 'kid', 'use', 'alg']);
 export const KEY_STANDING = Object.freeze(['psn:status', 'psn:validityWindow']);
-export const KEY_STATUSES = Object.freeze(['active', 'retired', 'compromised']);
+/**
+ * jwks.v1 `psn:status`, in the schema's order. `pending` (1.2.0) is a key published ahead of its
+ * cut-over and entitled to sign at no instant.
+ */
+export const KEY_STATUSES = Object.freeze(['active', 'retired', 'compromised', 'pending']);
+/** The way a key's standing moves, and never back: pending, then active, then retired or compromised. */
+export const KEY_STANDING_ORDER = Object.freeze(['pending', 'active', 'retired', 'compromised']);
+/** jwks.v1 1.3.0: on a compromised key only, the paths of the incident lists that name it (key-incidents.v1). */
+export const KEY_INCIDENTS = 'psn:incidents';
+export const KEY_INCIDENT_PATH = /^\/ct\/incident-[0-9]{4}-[0-9]{2}-[0-9]{2}\.json$/;
 
 /**
  * The environment fence (the signer's S5 rule): a prod log is signed only under psn-prod-

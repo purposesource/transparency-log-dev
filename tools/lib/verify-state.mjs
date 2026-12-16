@@ -32,7 +32,7 @@ import {
   segmentProblems,
   swhRecordProblems,
 } from './schema.mjs';
-import { published, renderCheckpointArtifact, renderCut, renderLatest, renderSegment, sha256Hex } from './canonical.mjs';
+import { leafInput, merkleRoots, published, renderCheckpointArtifact, renderCut, renderLatest, renderSegment, sha256Hex } from './canonical.mjs';
 import { parseCompact, verifyEs256 } from './jws.mjs';
 import { safePath } from './state.mjs';
 
@@ -200,12 +200,17 @@ export function verifyState(state, { env, extra = [] } = {}) {
   let lastTs = null;
   let gap = false;
   let headSeq = -1;
+  // The entries from seq 0 for as far as the mirror holds them with nothing missing before
+  // them: the leaves a checkpoint's Merkle tree is recomputed from (step 4).
+  const unbroken = [];
+  let broken = false;
   for (let n = 0; n <= maxSegment; n++) {
     const seg = best.get(n);
     if (!seg) {
       pending.push(`segment ${n} is not mirrored yet, although a later segment is; its link is checked once it is`);
       waits.push({ segment: n, entries: null });
       gap = true;
+      broken = true;
       continue;
     }
     const prev = best.get(n - 1);
@@ -231,6 +236,8 @@ export function verifyState(state, { env, extra = [] } = {}) {
       if (!hashes.has(e.h)) hashes.set(e.h, e.seq);
       headSeq = e.seq;
     }
+    if (!broken) for (const e of seg.doc.entries) unbroken.push(e);
+    if (seg.doc.entries.length < ENTRIES_PER_SEGMENT) broken = true;
     if (n < maxSegment && seg.doc.entries.length < ENTRIES_PER_SEGMENT) gap = true;
   }
 
@@ -238,6 +245,7 @@ export function verifyState(state, { env, extra = [] } = {}) {
   const keys = new Map((keyDoc?.keys ?? []).map((k) => [k.kid, k]));
   const fence = ENVIRONMENTS[env]?.kidPrefix;
   const checkpoints = [];
+  const trees = []; // the checkpoints that commit to the Merkle tree (ct-checkpoint.v1 1.1.0)
   for (const [name, bytes] of [...state.checkpoints].sort(byName)) {
     const at = `checkpoints/${name}.jws`;
     const token = readToken(bytes.toString('latin1'), at);
@@ -251,7 +259,14 @@ export function verifyState(state, { env, extra = [] } = {}) {
     const key = keys.get(header.kid);
     if (!key) problems.push(`${at}: signed under ${header.kid}, which the mirrored key set does not carry`);
     else if (!verifyEs256(token.signingInput, token.signature, key)) problems.push(`${at}: the signature does not verify under ${header.kid}`);
-    else notes.push(...keyWindowNotes(at, key, payload.asOf));
+    else {
+      notes.push(...keyWindowNotes(at, key, payload.asOf));
+      // jwks.v1 1.2.0: nothing signed under a key the set calls pending is accepted. The platform
+      // signs only under the active key, so the honest way to meet this is a key set read from a
+      // cache older than the cut-over. It waits for the set to say active, and is named on every
+      // run until it does.
+      if (key['psn:status'] === 'pending') pending.push(`${at}: signed under ${header.kid}, which the mirrored key set calls pending; nothing signed under a pending key is accepted until the key set says active`);
+    }
 
     const seg = best.get(payload.headSegment);
     const need = payload.headSeq - payload.headSegment * ENTRIES_PER_SEGMENT + 1;
@@ -272,7 +287,22 @@ export function verifyState(state, { env, extra = [] } = {}) {
       const head = seg.doc.entries[need - 1];
       if (instantMs(head.ts) > instantMs(payload.asOf)) notes.push(`${at}: the entry at headSeq ${payload.headSeq} is later than asOf (the platform takes asOf before it reads the entries; see the note in tools/lib/verify-state.mjs)`);
     }
+    if (Object.hasOwn(payload, 'treeSize')) trees.push({ at, treeSize: payload.treeSize, rootHash: payload.rootHash });
     checkpoints.push({ name, asOf: payload.asOf, ms: instantMs(payload.asOf), headSeq: payload.headSeq, kid: header.kid, jws: bytes.toString('latin1') });
+  }
+  // The tree, recomputed from the mirrored entries: one pass for every checkpoint. `rootHash`
+  // commits to every entry from seq 0, where `headSegmentSha256` commits to the head segment
+  // and, through its link, to the segments before it.
+  if (trees.length) {
+    const roots = merkleRoots(unbroken.map(leafInput), trees.map((t) => t.treeSize));
+    for (const t of trees) {
+      const got = roots.get(t.treeSize);
+      if (got === undefined) {
+        pending.push(`${t.at}: the mirror's copy of the log does not reach seq ${t.treeSize - 1} from seq 0 yet, so rootHash waits`);
+      } else if (got !== t.rootHash) {
+        problems.push(`${t.at}: rootHash ${short(t.rootHash)} is not the RFC 6962 tree hash of the log's first ${t.treeSize} entries (${short(got)}): the checkpoint commits to a different log`);
+      }
+    }
   }
   checkpoints.sort((a, b) => a.ms - b.ms);
   for (let i = 1; i < checkpoints.length; i++) {

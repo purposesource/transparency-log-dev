@@ -3,7 +3,7 @@
 // repositories, and fake HTTP answers.
 
 import { execFileSync } from 'node:child_process';
-import { generateKeyPairSync, sign } from 'node:crypto';
+import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -19,6 +19,20 @@ export const ORIGIN = 'https://dev-api.purposesource.org';
 /** The live dev bytes fetched on 2026-10-06, by layout path. */
 export function devFixtures() {
   const read = (p) => readFileSync(join(FIXTURES, p));
+  return {
+    'ct/latest.json': read('ct/latest.json'),
+    'ct/0.json': read('ct/0.json'),
+    'ct/checkpoint-latest.json': read('ct/checkpoint-latest.json'),
+    'jwks.json': read('jwks.json'),
+  };
+}
+
+/**
+ * The live dev bytes fetched on 2026-12-16: 45 entries, and the checkpoint of 2026-12-05 over
+ * all of them, the first kind that commits to the Merkle tree (ct-checkpoint.v1 1.1.0).
+ */
+export function devTreeFixtures() {
+  const read = (p) => readFileSync(join(HERE, 'fixtures', 'dev-2026-12-16', p));
   return {
     'ct/latest.json': read('ct/latest.json'),
     'ct/0.json': read('ct/0.json'),
@@ -141,6 +155,28 @@ export function checkpointPayload(key, entries, headSeq, asOf, iss = ORIGIN) {
   return { asOf, headSeq, headSegment: seg, headSegmentSha256: sha256Hex(renderSegment(doc)), kid: key.kid, iss };
 }
 
+/**
+ * RFC 6962 section 2.1's Merkle Tree Hash, written the way the RFC states it: split n leaves at
+ * the largest power of two below n and hash the two halves. The tools fold one pass over the
+ * leaves instead (lib/canonical.mjs), so the tests hold the two against each other.
+ */
+export function treeHash(inputs) {
+  if (inputs.length === 0) return createHash('sha256').digest();
+  if (inputs.length === 1) return createHash('sha256').update(Buffer.from([0x00])).update(inputs[0]).digest();
+  let k = 1;
+  while (k * 2 < inputs.length) k *= 2;
+  return createHash('sha256').update(Buffer.from([0x01])).update(treeHash(inputs.slice(0, k))).update(treeHash(inputs.slice(k))).digest();
+}
+
+/** An entry as a tree leaf, spelled out member by member in JCS order (ct-proof.v1). */
+export const leafOf = (e) => Buffer.from(`{"h":${JSON.stringify(e.h)},"kind":${JSON.stringify(e.kind)},"ref":${JSON.stringify(e.ref)},"seq":${e.seq},"ts":${JSON.stringify(e.ts)},"typ":${JSON.stringify(e.typ)}}`, 'utf8');
+
+/** A checkpoint payload that also commits to the Merkle tree over seq 0 to headSeq (ct-checkpoint.v1 1.1.0). */
+export function treePayload(key, entries, headSeq, asOf, iss = ORIGIN) {
+  const leaves = entries.filter((e) => e.seq <= headSeq).map(leafOf);
+  return { ...checkpointPayload(key, entries, headSeq, asOf, iss), treeSize: headSeq + 1, rootHash: treeHash(leaves).toString('hex') };
+}
+
 /** /ct/checkpoint-latest.json for a token, published as the platform publishes it. */
 export function checkpointArtifact(jws, payload, generatedAt = '2026-10-06T00:00:00Z') {
   const ordered = {};
@@ -154,10 +190,10 @@ export function jwksFile(entries, generatedAt = '2026-10-06T00:00:00Z') {
 }
 
 /** A complete, consistent set of served files: the log, a checkpoint at headSeq, and the key set. */
-export function world({ count = 3, headSeq = count - 1, asOf = tsAt(headSeq + 10), key = makeKey(), generatedAt } = {}) {
+export function world({ count = 3, headSeq = count - 1, asOf = tsAt(headSeq + 10), key = makeKey(), generatedAt, tree = false } = {}) {
   const entries = issueEntries(count);
   const files = renderLog(entries, generatedAt);
-  const payload = checkpointPayload(key, entries, headSeq, asOf);
+  const payload = (tree ? treePayload : checkpointPayload)(key, entries, headSeq, asOf);
   const jws = signToken(key, payload);
   files['ct/checkpoint-latest.json'] = checkpointArtifact(jws, payload, generatedAt);
   files['jwks.json'] = jwksFile([key.entry], generatedAt);
