@@ -360,6 +360,14 @@ export function jwksProblems(doc, file, env) {
       }
     }
     if (Object.hasOwn(key, 'psn:status') && !KEY_STATUSES.includes(key['psn:status'])) out.push(`${at}: \`psn:status\` is not active, retired, compromised or pending`);
+    // jwks.v1: the two standing members come together (`dependentRequired`), a production key
+    // states both, and a retired or compromised key states where its window ends.
+    const hasStatus = Object.hasOwn(key, 'psn:status');
+    const hasWindow = Object.hasOwn(key, 'psn:validityWindow');
+    if (hasStatus !== hasWindow) out.push(`${at} carries \`${hasStatus ? 'psn:status' : 'psn:validityWindow'}\` without \`${hasStatus ? 'psn:validityWindow' : 'psn:status'}\`: the two come together or not at all`);
+    else if (!hasStatus && kidOk && key.kid.startsWith('psn-prod-')) out.push(`${at}: a production key states its \`psn:status\` and its \`psn:validityWindow\``);
+    const ended = key['psn:status'] === 'retired' || key['psn:status'] === 'compromised';
+    if (ended && isObject(key['psn:validityWindow']) && typeof key['psn:validityWindow'].notAfter !== 'string') out.push(`${at}: a ${key['psn:status']} key states where its window ends (\`psn:validityWindow.notAfter\`)`);
     if (Object.hasOwn(key, KEY_INCIDENTS)) {
       const list = key[KEY_INCIDENTS];
       if (key['psn:status'] !== 'compromised') out.push(`${at} carries \`psn:incidents\`, which only a compromised key carries`);

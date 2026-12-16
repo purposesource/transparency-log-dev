@@ -69,7 +69,7 @@ that long. Pending is not a failure; it is checked again on every run.
 
 Each file on its own:
 
-- **The segments** follow `ct-segment.v1` (specification 1.3.0). The required members are
+- **The segments** follow `ct-segment.v1` (specification 1.4.0). The required members are
   present and nothing else is. Each `seq` runs on from `startSeq`, and `startSeq` is the
   segment number times 10,000. `h` and `ref` are 64 lowercase hex characters. `typ` is one the
   specification lists. `ts` is an RFC 3339 date-time. An `issue` entry's `ref` is null. A
@@ -77,7 +77,7 @@ Each file on its own:
   SHA-256 of its own members `{kind, ref, ts, typ}` in RFC 8785 form, as the specification
   defines it.
 - **The checkpoint artifact** follows the `CtCheckpointArtifact` component of
-  `edge-public.v1`. Its token follows `ct-checkpoint.v1` (specification 1.0.0). The convenience
+  `edge-public.v1`. Its token follows `ct-checkpoint.v1` (specification 1.1.0). The convenience
   payload says exactly what the signed payload says.
 - **The key set** carries the seven public members of each key and the two `psn:` standing
   members, and nothing else. Each kid appears once, and each key is a point on P-256. A key's
@@ -313,12 +313,19 @@ orchestrator re-enables the workflow at switch 56.
 
 ## Specification versions
 
-This mirror follows `ct-segment.v1` 1.3.0, `ct-checkpoint.v1` 1.1.0, `jwks.v1` 1.3.0 and the `Jwks` and
-`CtCheckpointArtifact` components of `edge-public.v1`, all in the public
-[specification repository](https://github.com/purposesource/spec). It already accepts a
-`record` entry kind, planned for recording waivers, so that kind cannot raise a false incident
-on the day it is first published. The tables are in `tools/lib/spec.mjs` and change in step
-with the specification.
+This mirror follows `ct-segment.v1` 1.4.0, `ct-checkpoint.v1` 1.1.0, `jwks.v1` 1.3.0 and the
+`Jwks` and `CtCheckpointArtifact` components of `edge-public.v1`, all in the public
+[specification repository](https://github.com/purposesource/spec). The tables are in
+`tools/lib/spec.mjs` and change in step with the specification.
+
+Two things it does not do yet:
+
+- It does not accept `compromisedKid`, the member `ct-segment.v1` 1.5.0 adds to a `status`
+  entry to mark an entry logged while a signing key was exposed. Nothing publishes that member
+  yet. An entry that carried it today would fail the check here, and that would be this
+  mirror being behind, not a fault in the log.
+- It does not check 1.4.0's rule that a log holds at most one `record` entry for each entry
+  it refers to.
 
 ## Licence
 

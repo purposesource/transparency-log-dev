@@ -214,6 +214,9 @@ test('the leaves are the entries as published: a revocation and a status entry, 
   // The same log with the revocation's `ref` read as null would be another tree.
   const blind = treeHash(entries.map((e) => leafOf({ ...e, ref: null }))).toString('hex');
   assert.notEqual(blind, payload.rootHash);
+  const unseeing = run({}, servedWith(entries, key, { ...payload, rootHash: blind }));
+  assert.equal(unseeing.outcome, 'incident');
+  has(unseeing.incidents, 'is not the RFC 6962 tree hash');
 });
 
 test('when the mirrored copy does not reach headSeq yet, rootHash waits beside the head hash, and the checkpoint is still kept', () => {
@@ -274,7 +277,7 @@ test('the tree covers every segment from seq 0: a checkpoint in segment 1 is hel
   // The head segment alone is not enough for the tree: without segment 0 the root waits.
   const { 'ct/0.json': _segment0, ...withoutFirst } = served;
   const waiting = run({}, withoutFirst);
-  lacks(waiting.incidents, 'rootHash');
+  assert.deepEqual(waiting.incidents, []);
   has(waiting.warnings, `does not reach seq ${head} from seq 0 yet, so rootHash waits`);
 
   // A stale copy of segment 0, two entries short, beside a segment 1 that has grown past the
@@ -284,7 +287,7 @@ test('the tree covers every segment from seq 0: a checkpoint in segment 1 is hel
   const first = JSON.parse(grown['ct/0.json'].toString('utf8'));
   const staleFirst = renderSegment({ ...first, entries: first.entries.slice(0, ENTRIES_PER_SEGMENT - 2) });
   const stale = run({}, { ...grown, 'ct/0.json': staleFirst, 'ct/checkpoint-latest.json': served['ct/checkpoint-latest.json'], 'jwks.json': served['jwks.json'] });
-  lacks(stale.incidents, 'rootHash');
+  assert.deepEqual(stale.incidents, []);
   has(stale.warnings, `does not reach seq ${head} from seq 0 yet, so rootHash waits`);
 
   // A root taken over segment 1's entries only is not the log's tree.
@@ -292,4 +295,18 @@ test('the tree covers every segment from seq 0: a checkpoint in segment 1 is hel
   const bad = run({}, servedWith(entries, key, partial));
   assert.equal(bad.outcome, 'incident');
   has(bad.incidents, `is not the RFC 6962 tree hash of the log's first ${ENTRIES_PER_SEGMENT + 3} entries`);
+});
+
+test('a missing first segment breaks the run of leaves: the entries of later segments are not taken for the first ones', () => {
+  // Segment 0 is not served, segment 1 is full and segment 2 is open; the checkpoint's head is
+  // early in segment 1. The mirror then holds more entries than the tree covers, none of them
+  // the tree's first ten thousand. The root waits; it is not computed over what is there.
+  const key = makeKey();
+  const entries = issueEntries(2 * ENTRIES_PER_SEGMENT + 3);
+  const head = ENTRIES_PER_SEGMENT + 1;
+  const payload = treePayload(key, entries, head, tsAt(2 * ENTRIES_PER_SEGMENT + 10));
+  const { 'ct/0.json': _segment0, ...served } = servedWith(entries, key, payload);
+  const r = run({}, served);
+  assert.deepEqual(r.incidents, []);
+  has(r.warnings, `does not reach seq ${head} from seq 0 yet, so rootHash waits`);
 });

@@ -199,3 +199,48 @@ test('end to end: a checkpoint signed under a key the set still calls pending is
   assert.equal(bad.outcome, 'incident');
   has(bad.incidents, 'the signature does not verify under psn-dev-2026-10');
 });
+
+/* ------------------------------------------------- the review of 2026-12-16 */
+
+test('an end that moves: earlier is a step forward, later is an older copy of the set, never an advance', () => {
+  const exposed = { ...standing(a.entry, 'compromised', A_START, '2026-10-20T00:00:00Z'), 'psn:incidents': ['/ct/incident-2026-11-05.json'] };
+  // A retired key found compromised, its window closed where the exposure began.
+  assert.equal(compareKeySets(set(retiredA), set(exposed)).verdict, 'advance');
+  const back = compareKeySets(set(exposed), set(retiredA));
+  assert.equal(back.verdict, 'stale');
+  assert.deepEqual(back.backwards, ['psn-dev-2026-1']);
+  // The same older copy when the newer set also holds a new key: still a stale read, not an incident.
+  const withNext = compareKeySets(set(exposed, pendingB), set(retiredA));
+  assert.equal(withNext.verdict, 'stale');
+  assert.deepEqual(withNext.gone, ['psn-dev-2026-2']);
+  // The end alone: earlier is forward, later is back.
+  assert.equal(compareKeySets(set(retiredA), set(standing(a.entry, 'retired', A_START, '2026-10-25T00:00:00Z'))).verdict, 'advance');
+  assert.equal(compareKeySets(set(retiredA), set(standing(a.entry, 'retired', A_START, '2026-12-01T00:00:00Z'))).verdict, 'stale');
+  // A compromise that would also move the end later is neither: a notice, as before.
+  const odd = compareKeySets(set(retiredA), set(standing(a.entry, 'compromised', A_START, '2026-12-01T00:00:00Z')));
+  has(odd.notices, 'changed in a way that is neither forward nor back');
+  // And a compromised key read as retired again with an earlier end: back in standing, forward in its end.
+  const undone = compareKeySets(set(exposed), set(standing(a.entry, 'retired', A_START, '2026-10-01T00:00:00Z')));
+  has(undone.notices, 'changed in a way that is neither forward nor back');
+});
+
+test('a key published withdrawn, its window closing as it opens, may have its end corrected later: a notice, not a step back', () => {
+  const withdrawn = standing(a.entry, 'retired', A_START, A_START);
+  const fixed = compareKeySets(set(withdrawn), set(retiredA));
+  assert.equal(fixed.verdict, 'advance');
+  has(fixed.notices, 'changed in a way that is neither forward nor back');
+});
+
+test('the standing members come together, a production key states both, and a retired or compromised key states its end', () => {
+  const { 'psn:validityWindow': _w, ...statusOnly } = a.entry;
+  has(jwksProblems(set(statusOnly), 'jwks.json', 'dev'), 'carries `psn:status` without `psn:validityWindow`');
+  const { 'psn:status': _s, ...windowOnly } = a.entry;
+  has(jwksProblems(set(windowOnly), 'jwks.json', 'dev'), 'carries `psn:validityWindow` without `psn:status`');
+  const { 'psn:status': _s2, 'psn:validityWindow': _w2, ...bare } = a.entry;
+  assert.deepEqual(jwksProblems(set(bare), 'jwks.json', 'dev'), []); // a sample plane's key states neither
+  has(jwksProblems(set({ ...bare, kid: 'psn-prod-2026-1' }), 'jwks.json', 'prod'), 'a production key states its `psn:status` and its `psn:validityWindow`');
+  assert.deepEqual(jwksProblems(set({ ...a.entry, kid: 'psn-prod-2026-1' }), 'jwks.json', 'prod'), []);
+  has(jwksProblems(set(standing(a.entry, 'retired', A_START, null)), 'jwks.json', 'dev'), 'a retired key states where its window ends');
+  has(jwksProblems(set({ ...a.entry, 'psn:status': 'compromised', 'psn:validityWindow': { notBefore: A_START } }), 'jwks.json', 'dev'), 'a compromised key states where its window ends');
+  assert.deepEqual(jwksProblems(set(retiredA, pendingB), 'jwks.json', 'dev'), []);
+});
