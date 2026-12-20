@@ -9,7 +9,7 @@
 //    `headSegmentSha256` are taken over exactly these bytes. It is pinned here to what the
 //    platform's renderer writes (`JSON.stringify(document, null, 2) + "\n"` for documents of
 //    integers, null and ASCII strings) and to the test vectors in tests/fixtures (the first
-//    signed dev checkpoint and the segment it commits to). See README, "Re-rendering a
+//    signed dev checkpoint and the segment it commits to). See HOW-IT-WORKS.md, "Re-rendering a
 //    segment".
 //
 // And the Merkle tree a checkpoint's `rootHash` is taken over (ct-checkpoint.v1 1.1.0,

@@ -5,7 +5,7 @@
 //   node tools/verify.mjs --env prod            the files as they stand
 //   node tools/verify.mjs --env prod --history  and every commit against the one before it
 //
-// What it checks is listed in README.md ("What the verifier checks"). Exit code 0 when every
+// What it checks is listed in HOW-IT-WORKS.md ("What the verifier checks"). Exit code 0 when every
 // check holds, 1 when one does not. A "pending" line is a check that cannot run yet because a
 // copy is still short (the edge caches a numbered segment for up to a day); it is not a failure.
 

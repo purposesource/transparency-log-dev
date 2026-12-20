@@ -1,6 +1,6 @@
 # The writer of this repository. Every hour it reads the transparency log through the public
 # edge, checks that the log only grew, commits once if something changed, and asks Software
-# Heritage to archive the repository. See README.md.
+# Heritage to archive the repository. See README.md and HOW-IT-WORKS.md.
 #
 # Repository variables (Settings > Secrets and variables > Actions > Variables):
 #   PSN_ORIGIN  the public origin, e.g. https://api.purposesource.org (unset = switched off:

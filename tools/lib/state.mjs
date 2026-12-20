@@ -1,6 +1,6 @@
 // The mirror's files, read from a directory or from a git commit, as raw bytes.
 //
-// Layout (README, "What this repository holds"):
+// Layout (HOW-IT-WORKS.md, "What this repository holds"):
 //   ct/{n}.json                      every numbered segment, as served
 //   ct/latest.json                   the open segment, as served
 //   ct/checkpoint-latest.json        the newest signed checkpoint artifact, as served

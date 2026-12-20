@@ -401,7 +401,7 @@ export const SWH_RECORD_MEMBERS = Object.freeze([
   'mirror_commit',
 ]);
 
-/** checkpoints/{name}.swh.json, this repository's own record format (README, "Software Heritage"). */
+/** checkpoints/{name}.swh.json, this repository's own record format (HOW-IT-WORKS.md, "Software Heritage"). */
 export function swhRecordProblems(doc, file, name) {
   const out = [];
   if (!isObject(doc)) return [`${file} is not a JSON object`];
