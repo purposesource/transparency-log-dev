@@ -174,9 +174,9 @@ waits and when it becomes `active`. It never moves earlier, and a key in use nev
 leaving, for as long as a cache can hold one (25 hours after the mirror committed the newer
 set), and never when the served set was generated later than the mirrored one.
 
-The out-of-band channel is a different one: the specification provides for the key set to be
-committed, with signed commits, to the public specification repository. Check a key against
-that copy, not against this one.
+The out-of-band channel is a different one: the signed copy of the key set in
+[`purposesource/keys`](https://github.com/purposesource/keys). It holds the production keys only,
+so check a production key against that copy; the development keys here have none.
 
 ## How the mirror decides what to commit
 
@@ -322,11 +322,8 @@ still served, because the next run reads it. A checkpoint that the edge replaced
 saw it would be missing from `checkpoints/`.
 
 GitHub also switches off the schedule of a public repository after 60 days without activity.
-Once the log is served, each new checkpoint is a commit, which keeps the schedule alive. A
-repository whose origin does not serve the log yet makes no commits at all, so GitHub may switch
-its schedule off after 60 days. The production repository is in that position until the
-production edge serves the log (switch 56 of the Association's launch plan); the Association's
-orchestrator re-enables the workflow at switch 56.
+Each new checkpoint is a commit, and so is each request for an archive copy, which keeps the
+schedule alive.
 
 ## Specification versions
 

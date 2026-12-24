@@ -35,4 +35,4 @@ The log files are public data. The tools are under the Apache License 2.0 ([`too
 
 ---
 
-Kept by the [Purpose Source Association](https://purposesource.org/about), Switzerland. If something here is wrong or unclear, please open an issue.
+Kept by the [Purpose Source Association](https://purposesource.org/about), Switzerland. If something here is wrong or unclear, please open an issue. For a security hole, write to security@purposesource.org instead.

@@ -286,13 +286,10 @@ export function verifyState(state, { env, extra = [] } = {}) {
       if (got !== payload.headSegmentSha256) {
         problems.push(`${at}: headSegmentSha256 ${short(payload.headSegmentSha256)} is not the SHA-256 of segment ${payload.headSegment} cut at seq ${payload.headSeq} and re-rendered (${short(got)}): the checkpoint commits to a different log`);
       }
-      // A NOTE, not a problem, until the platform closes a race in its own code. CtPublish
-      // (Conductor's ct-publish job, CtPublishProgram.cs) takes `now` as asOf BEFORE it reads
-      // the entries, and reads them under the checkpoint lock rather than the append lock;
-      // appenders may also write a ts up to two minutes ahead (CtLogAppend.MaxClockLead). So
-      // an honest checkpoint can name a head whose ts is slightly later than asOf. Once
-      // CtPublish takes asOf after reading the entries, or bounds them by ts <= asOf, this
-      // becomes a problem again. The orchestrator reports the race to Conductor separately.
+      // A NOTE, not a problem: the platform takes asOf BEFORE it reads the entries, and an
+      // entry's ts may run up to two minutes ahead. So an honest checkpoint can name a head
+      // whose ts is slightly later than asOf. Once the platform takes asOf after reading the
+      // entries, or bounds them by ts <= asOf, this becomes a problem again.
       const head = seg.doc.entries[need - 1];
       if (instantMs(head.ts) > instantMs(payload.asOf)) notes.push(`${at}: the entry at headSeq ${payload.headSeq} is later than asOf (the platform takes asOf before it reads the entries; see the note in tools/lib/verify-state.mjs)`);
     }
