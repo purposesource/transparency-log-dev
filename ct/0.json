@@ -363,6 +363,22 @@
       "kind": "issue",
       "ref": null,
       "ts": "2026-12-05T12:39:44Z"
+    },
+    {
+      "seq": 45,
+      "h": "22d915c36ad5e5b0a2a269181c8fd2b475e2618df775dcb21bcc9cd86615980d",
+      "typ": "supporter",
+      "kind": "issue",
+      "ref": null,
+      "ts": "2026-12-29T09:19:16Z"
+    },
+    {
+      "seq": 46,
+      "h": "f22dceb537c733b90ba0c5c5aba8e8d63342fcfe472b3f26be83829e633b0992",
+      "typ": "entitlement-record",
+      "kind": "issue",
+      "ref": null,
+      "ts": "2026-12-29T09:19:16Z"
     }
   ]
 }

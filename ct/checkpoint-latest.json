@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T13:20:25Z",
-  "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBzbi1kZXYtMjAyNi00IiwidHlwIjoiYXBwbGljYXRpb24vcHNuLWN0LWNoZWNrcG9pbnQrandzIn0.eyJhc09mIjoiMjAyNi0xMi0wNVQxMzoyMDoyMFoiLCJoZWFkU2VnbWVudCI6MCwiaGVhZFNlZ21lbnRTaGEyNTYiOiJmZDViMzU0YjRjODkzMzEzZjM3Yzk5MmZhZGFhMzdjMjEwZWZmODBhMTRkM2YzZDY5MGQxM2JhMDA2ZTM5NDFjIiwiaGVhZFNlcSI6NDQsImlzcyI6Imh0dHBzOi8vZGV2LWFwaS5wdXJwb3Nlc291cmNlLm9yZyIsImtpZCI6InBzbi1kZXYtMjAyNi00Iiwicm9vdEhhc2giOiJkMmVlOGRkZjJlNTE4M2MxMDJiMDVlM2RjZWY5MzIzMGEzNDE2YzBhOTMxMjkxZDZlODEyMjRkNTVjMGQxOTlmIiwidHJlZVNpemUiOjQ1fQ.wGXnkGcCDr4ZH5Yf5SjoF3HyX7kKh3Wed5DH2wkkNCnPb2pSEh3WyUxU7l314m07aTe-1akEZB9c5f5Q6hlVgg",
+  "generatedAt": "2026-12-29T09:20:26Z",
+  "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InBzbi1kZXYtMjAyNi00IiwidHlwIjoiYXBwbGljYXRpb24vcHNuLWN0LWNoZWNrcG9pbnQrandzIn0.eyJhc09mIjoiMjAyNi0xMi0yOVQwOToyMDoxOFoiLCJoZWFkU2VnbWVudCI6MCwiaGVhZFNlZ21lbnRTaGEyNTYiOiI3N2FhNGFkYzRmNjA0MzI0ZjczYzg0NWEzZDFmMzM0MDJkYzJkNDNiZGRmM2I0NzczOTljMWZjMzY0OWZjNTYzIiwiaGVhZFNlcSI6NDYsImlzcyI6Imh0dHBzOi8vZGV2LWFwaS5wdXJwb3Nlc291cmNlLm9yZyIsImtpZCI6InBzbi1kZXYtMjAyNi00Iiwicm9vdEhhc2giOiJmMDc0NmZkZmU3OTYxOGE3ZjMzNGE0Y2QyYjczZmViYTI3YjExYzlkYmI1ZWMzODVmMDZiNjhmNjMwZDA0ODc0IiwidHJlZVNpemUiOjQ3fQ.sqKHsCjvLoeRq5WIEgfxwi99nRktYbQf2jcGJmYE7FYWIyguI4oRY7OtRC_GBDpwtJhXapn7Xvu7q8tMvEmPRQ",
   "payload": {
-    "asOf": "2026-12-05T13:20:20Z",
-    "headSeq": 44,
+    "asOf": "2026-12-29T09:20:18Z",
+    "headSeq": 46,
     "headSegment": 0,
-    "headSegmentSha256": "fd5b354b4c893313f37c992fadaa37c210eff80a14d3f3d690d13ba006e3941c",
-    "treeSize": 45,
-    "rootHash": "d2ee8ddf2e5183c102b05e3dcef93230a3416c0a931291d6e81224d55c0d199f",
+    "headSegmentSha256": "77aa4adc4f604324f73c845a3d1f33402dc2d43bddf3b477399c1fc3649fc563",
+    "treeSize": 47,
+    "rootHash": "f0746fdfe79618a7f334a4cd2b73feba27b11c9dbb5ec385f06b68f630d04874",
     "kid": "psn-dev-2026-4",
     "iss": "https://dev-api.purposesource.org"
   }
